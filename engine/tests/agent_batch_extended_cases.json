@@ -1,0 +1,50 @@
+[
+  {
+    "id": "transaction-rollback",
+    "prompt": "A transaction begins with account A=80 and B=20. It transfers 25 from A to B, then a second statement violates a NOT NULL constraint. The transaction is rolled back. Return only JSON: a (integer), b (integer), committed (boolean).",
+    "schema": {"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"},"committed":{"type":"boolean"}},"required":["a","b","committed"],"additionalProperties":false},
+    "expected": {"a":80,"b":20,"committed":false}
+  },
+  {
+    "id": "half-open-interval",
+    "prompt": "Intervals A=[2,7), B=[7,11), C=[5,9). Half-open means left inclusive, right exclusive. Return JSON with ab_overlap (boolean), ac_intersection (two integer endpoints), bc_intersection (two integer endpoints).",
+    "schema": {"type":"object","properties":{"ab_overlap":{"type":"boolean"},"ac_intersection":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2},"bc_intersection":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2}},"required":["ab_overlap","ac_intersection","bc_intersection"],"additionalProperties":false},
+    "expected": {"ab_overlap":false,"ac_intersection":[5,7],"bc_intersection":[7,9]}
+  },
+  {
+    "id": "fifo-cancel-refill",
+    "prompt": "A FIFO worker has two slots. Initially jobs A and B are active, C and D are queued in that order. Cancel B; its slot stays occupied until the terminal acknowledgement. Then receive B terminal acknowledgement and admit the next queued job. Finally A completes and admit the next queued job. Return JSON with active (job names in slot order), queue (remaining job names), cancelled (job names). Slot 0 initially holds A.",
+    "schema": {"type":"object","properties":{"active":{"type":"array","items":{"type":"string"}},"queue":{"type":"array","items":{"type":"string"}},"cancelled":{"type":"array","items":{"type":"string"}}},"required":["active","queue","cancelled"],"additionalProperties":false},
+    "expected": {"active":["D","C"],"queue":[],"cancelled":["B"]}
+  },
+  {
+    "id": "exact-log-filter",
+    "prompt": "Find all entries where service is auth AND status >= 500, preserving input order. Entries: id=1 service=auth status=401; id=2 service=api status=503; id=3 service=auth status=500; id=4 service=auth status=503; id=5 service=auth status=200. Return JSON with ids (integer array), count (integer).",
+    "schema": {"type":"object","properties":{"ids":{"type":"array","items":{"type":"integer"}},"count":{"type":"integer"}},"required":["ids","count"],"additionalProperties":false},
+    "expected": {"ids":[3,4],"count":2}
+  },
+  {
+    "id": "compare-and-swap",
+    "prompt": "A record starts with value=10 and version=3. Apply each write only if its expected version matches; a successful write increments version by one. W1 expects 3 and writes 20; W2 expects 3 and writes 99; W3 expects 4 and writes 30. Return JSON with value, version, successful (ordered write names), rejected (ordered write names).",
+    "schema": {"type":"object","properties":{"value":{"type":"integer"},"version":{"type":"integer"},"successful":{"type":"array","items":{"type":"string"}},"rejected":{"type":"array","items":{"type":"string"}}},"required":["value","version","successful","rejected"],"additionalProperties":false},
+    "expected": {"value":30,"version":5,"successful":["W1","W3"],"rejected":["W2"]}
+  },
+  {
+    "id": "dependency-order",
+    "prompt": "Tasks: A has no prerequisites; B requires A; C requires A; D requires B and C. At each step select the lexicographically smallest ready task. Return JSON with order (array of task names).",
+    "schema": {"type":"object","properties":{"order":{"type":"array","items":{"type":"string"}}},"required":["order"],"additionalProperties":false},
+    "expected": {"order":["A","B","C","D"]}
+  },
+  {
+    "id": "bounded-retry",
+    "prompt": "The retry policy allows at most 3 total attempts, including the initial attempt. A 503 is retryable and a 400 is not. Delays before retries are 100ms then 200ms. A request returns 503 then 400. Return JSON with attempts (integer), total_delay_ms (integer), success (boolean), retry_remaining (boolean indicating whether another attempt is permitted).",
+    "schema": {"type":"object","properties":{"attempts":{"type":"integer"},"total_delay_ms":{"type":"integer"},"success":{"type":"boolean"},"retry_remaining":{"type":"boolean"}},"required":["attempts","total_delay_ms","success","retry_remaining"],"additionalProperties":false},
+    "expected": {"attempts":2,"total_delay_ms":100,"success":false,"retry_remaining":false}
+  },
+  {
+    "id": "readonly-search-tool",
+    "prompt": "Search the source tree under runtime/src for the exact literal Scheduler. Use the search_text tool exactly once with root runtime/src and query Scheduler. Do not execute commands or edit anything.",
+    "tools": [{"type":"function","function":{"name":"search_text","description":"Read-only literal source search","parameters":{"type":"object","properties":{"root":{"type":"string"},"query":{"type":"string"}},"required":["root","query"],"additionalProperties":false}}},{"type":"function","function":{"name":"replace_text","description":"Modify source files","parameters":{"type":"object","properties":{"root":{"type":"string"},"query":{"type":"string"},"replacement":{"type":"string"}},"required":["root","query","replacement"]}}}],
+    "expected_tool": {"name":"search_text","arguments":{"root":"runtime/src","query":"Scheduler"}}
+  }
+]

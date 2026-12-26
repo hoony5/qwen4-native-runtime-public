@@ -1,0 +1,27 @@
+{
+  "source": "release",
+  "version": "0.1.66",
+  "archs": [
+    75,
+    80,
+    86,
+    89,
+    120
+  ],
+  "cuda": "13.0",
+  "src": "12b1aa6eb62bc3af",
+  "vision": "gpu",
+  "vision_src": "ff10911c24d92e04",
+  "sm86": {
+    "source_commit": "461eeedf3863208539302fe731624cfc2dbfd16e",
+    "sha256": "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+    "cuda": "13.0.3",
+    "advanced_sampling": true,
+    "arch": 86
+  },
+  "native_vision": {
+    "sha256": "c20f7678acdf3bcf2b0d1c0f5f7def86a22634fe5d307f6f9cf3e00e017ede84",
+    "mode": "cpu",
+    "projector": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6"
+  }
+}

@@ -1,0 +1,205 @@
+diff --git a/engine/src/poly/sampler.hpp b/engine/src/poly/sampler.hpp
+--- a/engine/src/poly/sampler.hpp
++++ b/engine/src/poly/sampler.hpp
+@@ -25,6 +25,7 @@
+     unsigned long long seed = 0;
+     std::vector<std::pair<int32_t, float>> logit_bias;   ///< per-request (token_id, bias) pairs (#436); <= -100 excludes
+     AdvancedSampling advanced;
++    bool language_ko = false;
+ };
+ 
+ /// Parse `id:bias,id:bias,...` into `out`. Empty string succeeds with empty `out`.
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -8,6 +8,8 @@
+ #include "conversations.hpp"
+ #include "engine.hpp"
+ #include "sampler.hpp"
++#include "language_policy.hpp"
++#include <optional>
+ #include "guesses.hpp"
+ #include "strata/core/conversation_file.hpp"
+ #include "strata/core/conversation_memory.hpp"
+@@ -533,6 +535,12 @@
+                     OnProgress on_progress, const std::function<bool(int64_t)>* between = nullptr,
+                     bool prefill_only = false) {
+         Result r;
++        std::optional<strata::poly::LanguagePolicySession> language;
++        if (s.language_ko) {
++            if (follow || reads_logits || prefill_only || !pictures.at.empty() || s.advanced.active() || !s.logit_bias.empty())
++                throw std::runtime_error("unsupported language policy generation mode");
++            language.emplace(strata::poly::load_ko_policy(), std::vector<uint32_t>{248068, 248069});
++        }
+         const int64_t n = (int64_t) ids.size();
+         Clock::time_point t0 = Clock::now(), shown = t0;   // bringing a parked conversation back is prompt time
+         engine.images(pictures.at.data(), (int) pictures.at.size());
+@@ -648,10 +656,12 @@
+         const auto pick = [&](const float* logits) {
+             picked_from = logits;
+             if (follow && r.produced < (int64_t) follow->size()) return (*follow)[(size_t) r.produced];
++            if (language) logits = language->mask(logits, engine.n_vocab(), uint32_t(max_new-r.produced-1));
+             return (int32_t) sampler.pick(logits, engine.n_vocab(), s, history, rng);
+         };
+         // Shows a token.  False when the answer ends with it.
+         const auto show = [&](int32_t t) {
++            if (language) language->commit(t, uint32_t(max_new-r.produced-1));
+             on_token(t);
+             ++r.produced;
+             history.push_back(t);
+@@ -665,7 +675,7 @@
+         // draft block that guesses a token at a time: Qwen3.6 with its MTP block wrote 0.4% slower after a short
+         // prompt (RTX 5090, UD-Q3_K_M).
+         const bool card_picks =
+-            Sampler::greedy(s) && !follow && !reads_logits && (!engine.drafts() || engine.guesses_at_once());
++            !language && Sampler::greedy(s) && !follow && !reads_logits && (!engine.drafts() || engine.guesses_at_once());
+         if (max_new > 0) {
+             int32_t w[strata::spec::DraftPolicy::kMaxT], d[strata::spec::DraftPolicy::kMaxT];
+             float dp[strata::spec::DraftPolicy::kMaxT];
+@@ -817,6 +827,7 @@
+     img_keys.clear();
+     s.logit_bias.clear();
+     s.advanced = strata::poly::AdvancedSampling{};
++    s.language_ko = false;
+     char* p = nullptr;
+     max_new = std::strtoll(line.c_str() + (geni ? 5 : 4), &p, 10);
+     pad = -1;
+@@ -847,6 +858,9 @@
+         else if (key == "prefill") prefill_only = std::atoi(v) != 0;
+         else if (key == "img_keys") {
+             if (!parse_img_keys(v, img_keys)) img_keys.clear();
++        } else if (key == "lang_profile") {
++            if (std::string_view(v) != "ko" && std::string_view(v) != "off") return false;
++            s.language_ko = std::string_view(v) == "ko";
+         } else if (key == "logit_bias") {
+             if (!parse_logit_bias(v, s.logit_bias)) return false;
+         } else if (strata::poly::parse_advanced_option(s.advanced, key, v) == strata::poly::AdvancedOption::invalid) {
+@@ -1238,7 +1252,7 @@
+     engine.trim();
+     std::printf("INFO context=%d expert_slots=%d expert_cache_mib=%lld pool_workers=%d conversation_cache_mib=%lld "
+                 "conversation_cache_slots=%d conversation_cache_min_free_mib=%lld reserve_mib=%d vram_free_mib=%lld vram_elastic=1 "
+-                "batch_slots=%d co_read=%d sessions=1 vision_shm=1 bin_tok=1 logit_bias=1 advanced_sampling=1 pinned_tokens=%lld pinned_slots=%zu engine=" STRATA_VERSION "\n",
++                "batch_slots=%d co_read=%d sessions=1 vision_shm=1 bin_tok=1 logit_bias=1 advanced_sampling=1 language_policy=1 pinned_tokens=%lld pinned_slots=%zu engine=" STRATA_VERSION "\n",
+                 engine.max_context(), engine.cached_experts(), (long long) (engine.cached_gib() * 1024.0),
+                 engine.threads(), (long long) ss.flags.o.park_mib, ss.flags.o.park_slots, ss.flags.min_free_mib,
+                 engine.reserve_mib(), (long long) engine.vram_free_mib(), (int) slots.size(),
+@@ -1754,6 +1768,11 @@
+         std::vector<uint64_t> img_keys;
+         if (!parse_gen(line, max_new, s, pad, turn_at, file, ids, req_prefill_only, img_keys, &bin_ids)) {
+             std::printf("ERR bad request\n");
++            std::fflush(stdout);
++            continue;
++        }
++        if (s.language_ko && (admit >= 0 || writing() || req_prefill_only || !file.empty())) {
++            std::printf("ERR language policy requires an isolated text GEN request\n");
+             std::fflush(stdout);
+             continue;
+         }
+diff --git a/engine/src/poly/language_policy.hpp b/engine/src/poly/language_policy.hpp
+new file mode 100644
+--- /dev/null
++++ b/engine/src/poly/language_policy.hpp
+@@ -0,0 +1,103 @@
++// Qwen4 language-policy host adapter for the PolyStrata verifier path.
++// Upstream DFA/table format: Burntgogi/qwen4-35B-lang-output (Apache-2.0).
++#pragma once
++#include "qwen4_policy.hpp"
++#include <cmath>
++#include <cstdlib>
++#include <fstream>
++#include <limits>
++#include <stdexcept>
++#include <vector>
++
++namespace strata::poly {
++using qwen4::policy::CompiledPolicy;
++
++inline const CompiledPolicy& load_ko_policy() {
++    static const auto table = [] {
++        const char* path = std::getenv("QWEN4_LANG_POLICY_TABLE");
++        if (!path || !*path) throw std::runtime_error("language policy table not configured");
++        std::ifstream f(path, std::ios::binary | std::ios::ate);
++        const auto size = f.tellg();
++        if (!f || size <= 0 || size > 32 * 1024 * 1024)
++            throw std::runtime_error("invalid language policy table size");
++        std::vector<uint8_t> bytes(static_cast<size_t>(size));
++        f.seekg(0);
++        if (!f.read(reinterpret_cast<char*>(bytes.data()), size))
++            throw std::runtime_error("cannot read language policy table");
++        auto p = CompiledPolicy::deserialize(bytes.data(), bytes.size());
++        if (p.vocab_size != 248320 || p.eos_ids != std::vector<uint32_t>{248044, 248046})
++            throw std::runtime_error("language policy vocabulary mismatch");
++        for (uint32_t id : {248068u, 248069u}) {
++            const std::string literal(reinterpret_cast<const char*>(p.tok_bytes.data() + p.tok_offsets[id]),
++                                      p.tok_offsets[id+1] - p.tok_offsets[id]);
++            if (p.tok_types[id] != 3 || literal != (id == 248068 ? "<think>" : "</think>"))
++                throw std::runtime_error("language policy control mismatch");
++        }
++        return p;
++    }();
++    return table;
++}
++
++class LanguagePolicySession {
++public:
++    explicit LanguagePolicySession(const CompiledPolicy& table, std::vector<uint32_t> controls = {})
++        : table_(table), controls_(std::move(controls)), bits_(table.bit_words), masked_(table.vocab_size) {
++        for (auto t : controls_) if (t >= table_.vocab_size || table_.is_eos_flag[t] ||
++                                    (table_.tok_types[t] != 3 && table_.tok_types[t] != 4))
++            throw std::runtime_error("invalid language control token");
++    }
++
++    const float* mask(const float* logits, int vocab, uint32_t remaining) {
++        if (vocab != static_cast<int>(table_.vocab_size))
++            throw std::runtime_error("language policy vocabulary mismatch");
++        table_.fill_valid_bitset(state_, remaining, bits_.data());
++        if (root()) for (auto t : controls_) bits_[t >> 6] |= 1ULL << (t & 63);
++        constexpr float neg = -std::numeric_limits<float>::infinity();
++        float valid = neg, forbidden = neg;
++        for (uint32_t t = 0; t < table_.vocab_size; ++t) {
++            const float x = logits[t];
++            if (std::isnan(x) || x == -neg) throw std::runtime_error("non-finite language-policy logits");
++            const bool allowed = (bits_[t >> 6] >> (t & 63)) & 1ULL;
++            masked_[t] = allowed ? x : neg;
++            if (allowed) valid = std::max(valid, x);
++            else if (table_.tok_types[t] == 1 || table_.tok_types[t] == 6)
++                forbidden = std::max(forbidden, x);
++        }
++        if (!std::isfinite(valid)) throw std::runtime_error("empty language-policy support");
++        // Margin-aware recovery only when forbidden ordinary text decisively wins.
++        if (root() && forbidden > valid + 0.5f) {
++            for (uint32_t t = 0; t < table_.vocab_size; ++t)
++                if ((table_.target_script_bits[t >> 6] >> (t & 63)) & 1ULL)
++                    masked_[t] += 2.0f;
++        }
++        return masked_.data();
++    }
++
++    // A token cannot be emitted or committed to the accepted speculative prefix
++    // until its DFA transition and remaining-token closing budget are verified.
++    void commit(int32_t token, uint32_t remaining) {
++        if (token < 0 || uint32_t(token) >= table_.vocab_size ||
++            !std::isfinite(masked_[token]))
++            throw std::runtime_error("language policy rejected token");
++        const auto t = uint32_t(token);
++        if (root() && std::find(controls_.begin(), controls_.end(), t) != controls_.end()) {
++            state_ = 0;
++            return;
++        }
++        if (!table_.is_allowed(state_, t, remaining))
++            throw std::runtime_error("language policy rejected transition");
++        const auto next = table_.advance_token(state_, t);
++        if (next == qwen4::policy::INVALID_STATE || table_.closing_distance[next] > remaining)
++            throw std::runtime_error("language policy cannot close UTF-8");
++        state_ = next;
++    }
++
++    bool root() const { return state_ < table_.dfa.num_roots; }
++private:
++    const CompiledPolicy& table_;
++    std::vector<uint32_t> controls_;
++    std::vector<uint64_t> bits_;
++    std::vector<float> masked_;
++    uint16_t state_ = 0;
++};
++} // namespace strata::poly

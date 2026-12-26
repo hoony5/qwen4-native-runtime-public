@@ -1,0 +1,391 @@
+diff --git a/engine/src/poly/advanced_sampling.hpp b/engine/src/poly/advanced_sampling.hpp
+new file mode 100644
+index 0000000..0b4a331
+--- /dev/null
++++ b/engine/src/poly/advanced_sampling.hpp
+@@ -0,0 +1,282 @@
++// Optional host-side sampler stages for PolyStrata's full-logit path.
++// No device API, new external dependency, or per-token IPC round trip.
++#pragma once
++#include <algorithm>
++#include <charconv>
++#include <cmath>
++#include <cstdint>
++#include <limits>
++#include <iterator>
++#include <system_error>
++#include <utility>
++#include <random>
++#include <stdexcept>
++#include <string_view>
++#include <unordered_map>
++#include <vector>
++
++namespace strata::poly {
++
++enum class SampleStage { penalties, dry, top_k, typ_p, top_p, min_p, xtc, temperature };
++struct AdvancedSampling {
++    double typ_p = 1, dynatemp_range = 0, dynatemp_exponent = 1;
++    double xtc_probability = 0, xtc_threshold = .1;
++    double dry_multiplier = 0, dry_base = 1.75;
++    int dry_allowed_length = 2, dry_penalty_last_n = -1;
++    std::vector<int32_t> dry_breaker_ids;
++    std::vector<SampleStage> order;
++    bool active() const {
++        return typ_p < 1 || dynatemp_range > 0 || xtc_probability > 0 || dry_multiplier > 0 || !order.empty();
++    }
++};
++
++enum class AdvancedOption { unknown, valid, invalid };
++inline AdvancedOption parse_advanced_option(AdvancedSampling& a, std::string_view key, std::string_view value) {
++    auto number = [&]<class T>(T& target, T lo, T hi) {
++        T v{};
++        auto r = std::from_chars(value.data(), value.data() + value.size(), v);
++        if (r.ec != std::errc{} || r.ptr != value.data() + value.size() ||
++            !std::isfinite(static_cast<double>(v)) || v < lo || v > hi) return AdvancedOption::invalid;
++        target = v;
++        return AdvancedOption::valid;
++    };
++    if (key == "typ_p") return number(a.typ_p, 0., 1.);
++    if (key == "dynatemp_range") return number(a.dynatemp_range, 0., 2.);
++    if (key == "dynatemp_exponent") return number(a.dynatemp_exponent, .01, 16.);
++    if (key == "xtc_probability") return number(a.xtc_probability, 0., 1.);
++    if (key == "xtc_threshold") return number(a.xtc_threshold, 0., 1.);
++    if (key == "dry_multiplier") return number(a.dry_multiplier, 0., 100.);
++    if (key == "dry_base") return number(a.dry_base, 1., 16.);
++    if (key == "dry_allowed_length") return number(a.dry_allowed_length, 1, 131072);
++    if (key == "dry_penalty_last_n") return number(a.dry_penalty_last_n, -1, 131072);
++    if (key == "samplers") {
++        const std::pair<std::string_view, SampleStage> names[] = {
++            {"penalties",SampleStage::penalties}, {"dry",SampleStage::dry},
++            {"top_k",SampleStage::top_k}, {"typ_p",SampleStage::typ_p},
++            {"top_p",SampleStage::top_p}, {"min_p",SampleStage::min_p},
++            {"xtc",SampleStage::xtc}, {"temperature",SampleStage::temperature}
++        };
++        std::vector<SampleStage> order;
++        if (value.empty()) { a.order.clear(); return AdvancedOption::valid; }
++        while (true) {
++            auto pos = value.find(';');
++            auto word = value.substr(0, pos);
++            auto found = std::find_if(std::begin(names), std::end(names), [&](const auto& p){ return p.first == word; });
++            if (found == std::end(names) || std::find(order.begin(), order.end(), found->second) != order.end())
++                return AdvancedOption::invalid;
++            order.push_back(found->second);
++            if (pos == std::string_view::npos) break;
++            value.remove_prefix(pos + 1);
++        }
++        a.order = std::move(order);
++        return AdvancedOption::valid;
++    }
++    if (key == "dry_breaker_ids") {
++        std::vector<int32_t> ids;
++        if (value.empty()) { a.dry_breaker_ids.clear(); return AdvancedOption::valid; }
++        while (true) {
++            const auto pos = value.find(',');
++            auto part = value.substr(0, pos);
++            int32_t id = -1;
++            const auto r = std::from_chars(part.data(),part.data()+part.size(),id);
++            if (r.ec != std::errc{} || r.ptr != part.data()+part.size() || id < 0 || ids.size() >= 4096)
++                return AdvancedOption::invalid;
++            ids.push_back(id);
++            if (pos == std::string_view::npos) break;
++            value.remove_prefix(pos+1);
++        }
++        std::sort(ids.begin(),ids.end());
++        ids.erase(std::unique(ids.begin(),ids.end()),ids.end());
++        a.dry_breaker_ids = std::move(ids);
++        return AdvancedOption::valid;
++    }
++    return AdvancedOption::unknown;
++}
++
++struct AdvancedCandidate { int32_t id; double logit, p = 0; };
++struct AdvancedTrace {
++    uint64_t draws = 0;
++    uint32_t stages = 0;
++    double effective_temperature = 0;
++    size_t candidates = 0;
++};
++inline bool higher(const AdvancedCandidate& a,const AdvancedCandidate& b) {
++    return a.logit != b.logit ? a.logit > b.logit : a.id < b.id;
++}
++inline size_t history_start(size_t n,int window) {
++    return window < 0 || static_cast<size_t>(window) >= n ? 0 : n - static_cast<size_t>(window);
++}
++
++// Z-array over reversed token history. For candidate history[j], z[n-j]
++// is the longest prior prefix immediately before that token matching the
++// current suffix. O(n) even when the entire context repeats one token.
++inline void dry_repetitions(const std::vector<int32_t>& history,const AdvancedSampling& a,
++                            std::vector<size_t>& z,std::unordered_map<int32_t,size_t>& matches) {
++    matches.clear();
++    const size_t first = history_start(history.size(),a.dry_penalty_last_n);
++    const size_t n = history.size()-first;
++    if (n <= static_cast<size_t>(a.dry_allowed_length)) return;
++    auto breaker = [&](int32_t id){ return std::binary_search(a.dry_breaker_ids.begin(),a.dry_breaker_ids.end(),id); };
++    size_t suffix = n;
++    for(size_t i=history.size();i>first;--i) if(breaker(history[i-1])) { suffix=history.size()-i;break; }
++    if(suffix<static_cast<size_t>(a.dry_allowed_length))return;
++    auto rev = [&](size_t i){return history[history.size()-1-i];};
++    z.assign(n,0);z[0]=n;
++    size_t l=0,r=0;
++    for(size_t i=1;i<n;++i){
++        if(i<r)z[i]=std::min(r-i,z[i-l]);
++        while(i+z[i]<n && rev(z[i])==rev(i+z[i]))++z[i];
++        if(i+z[i]>r){l=i;r=i+z[i];}
++        const size_t len=std::min(suffix,z[i]);
++        const int32_t candidate=rev(i-1);
++        if(len>=static_cast<size_t>(a.dry_allowed_length)&&candidate>=0&&!breaker(candidate)){
++            auto& best=matches[candidate];best=std::max(best,len);
++        }
++    }
++}
++
++class AdvancedSampler {
++    std::vector<AdvancedCandidate> c_;
++    std::vector<double> weights_;
++    std::vector<size_t> z_;
++    std::unordered_map<int32_t,size_t> repeats_, counts_;
++    AdvancedTrace trace_;
++
++    void normalize() {
++        if(c_.empty())throw std::runtime_error("No eligible sampling tokens");
++        double max=c_[0].logit;
++        for(const auto& c:c_)max=std::max(max,c.logit);
++        if(!std::isfinite(max))throw std::runtime_error("All sampling tokens excluded");
++        double sum=0;
++        for(auto& c:c_){c.p=std::exp(c.logit-max);sum+=c.p;}
++        if(!(sum>0)||!std::isfinite(sum))throw std::runtime_error("Invalid sampling distribution");
++        for(auto& c:c_)c.p/=sum;
++    }
++    double entropy() {
++        normalize();
++        double h=0;
++        for(const auto& c:c_)if(c.p>0)h-=c.p*std::log(c.p);
++        return h;
++    }
++    void top_k(int k) {
++        if(k<=0||static_cast<size_t>(k)>=c_.size())return;
++        std::nth_element(c_.begin(),c_.begin()+k,c_.end(),higher);
++        c_.resize(static_cast<size_t>(k));
++    }
++    void typical(double p) {
++        if(p>=1||c_.size()<=1)return;
++        const double h=entropy();
++        auto score=[&](const AdvancedCandidate& c){return c.p>0?std::abs(-std::log(c.p)-h):std::numeric_limits<double>::infinity();};
++        std::sort(c_.begin(),c_.end(),[&](const auto& a,const auto& b){const auto x=score(a),y=score(b);return x!=y?x<y:a.id<b.id;});
++        double mass=0;size_t keep=0;
++        do{mass+=c_[keep++].p;}while(keep<c_.size()&&mass<=p);
++        c_.resize(keep);
++    }
++    void top_p(double p) {
++        if(p>=1||c_.size()<=1)return;
++        normalize();std::sort(c_.begin(),c_.end(),higher);
++        double mass=0;size_t keep=0;
++        do{mass+=c_[keep++].p;}while(keep<c_.size()&&mass<p);
++        c_.resize(keep);
++    }
++    void min_p(double p) {
++        if(p<=0||c_.size()<=1)return;
++        auto max=std::max_element(c_.begin(),c_.end(),[](const auto& a,const auto& b){return higher(b,a);})->logit;
++        const double floor=max+std::log(p);
++        c_.erase(std::remove_if(c_.begin(),c_.end(),[&](const auto& c){return c.logit<floor;}),c_.end());
++    }
++    void xtc(const AdvancedSampling& a,std::mt19937_64& rng) {
++        if(a.xtc_probability<=0||a.xtc_threshold>.5||c_.size()<=1)return;
++        if(std::uniform_real_distribution<double>(0,1)(rng)>=a.xtc_probability)return;
++        normalize();std::sort(c_.begin(),c_.end(),higher);
++        size_t above=0;while(above<c_.size()&&c_[above].p>=a.xtc_threshold)++above;
++        if(above>=2)c_.erase(c_.begin(),c_.begin()+static_cast<std::ptrdiff_t>(above-1));
++    }
++    void temperature(double base,const AdvancedSampling& a) {
++        double t=base;
++        if(a.dynatemp_range>0&&c_.size()>1){
++            const auto normalized=std::clamp(entropy()/std::log(static_cast<double>(c_.size())),0.,1.);
++            const auto lo=std::max(0.,base-a.dynatemp_range),hi=base+a.dynatemp_range;
++            t=lo+(hi-lo)*std::pow(normalized,a.dynatemp_exponent);
++            trace_.stages |= 1u << 8; // dynamic temperature actually computed
++        }
++        trace_.effective_temperature = t;
++        if(t<=0){
++            const auto best=*std::min_element(c_.begin(),c_.end(),higher);c_.assign(1,best);
++        }else{
++            // Center first, so very small positive temperatures cannot
++            // overflow a positive logit and distort the relative weights.
++            double max=c_[0].logit;for(const auto& c:c_)max=std::max(max,c.logit);
++            for(auto& c:c_)c.logit=(c.logit-max)/t;
++        }
++    }
++public:
++    const AdvancedTrace& trace() const { return trace_; }
++    void reset_trace() { trace_ = {}; }
++    // Expose the actual distribution for deterministic contract tests.
++    template<class Sampling>
++    const std::vector<AdvancedCandidate>& distribution(const float* logits,int n,const Sampling& s,
++                    const std::vector<int32_t>& history,std::mt19937_64& rng) {
++        if(!logits||n<=0)throw std::runtime_error("Empty logit vector");
++        c_.clear();c_.reserve(static_cast<size_t>(n));
++        // Logit bias precedes the caller-selected chain, like the existing sampler.
++        std::unordered_map<int32_t,double> bias;
++        for(const auto& [id,value]:s.logit_bias)bias[id]=value;
++        for(int32_t id=0;id<n;++id){
++            double logit=logits[id];
++            if(auto it=bias.find(id);it!=bias.end()){if(it->second<=-100)continue;logit+=it->second;}
++            if(std::isfinite(logit))c_.push_back({id,logit});
++        }
++        if(c_.empty())throw std::runtime_error("All sampling tokens excluded");
++        static const std::vector<SampleStage> standard={
++            SampleStage::penalties,SampleStage::dry,SampleStage::top_k,SampleStage::typ_p,
++            SampleStage::top_p,SampleStage::min_p,SampleStage::xtc,SampleStage::temperature};
++        const auto& a=s.advanced;
++        const auto& stages=a.order.empty()?standard:a.order;
++        for(auto stage:stages){
++            // Each bit records a stage traversed by a real host sampling pass.
++            trace_.stages |= 1u << static_cast<unsigned>(stage);
++            switch(stage){
++                case SampleStage::penalties:{
++                    if(s.penalty_last_n==0||(s.penalty_repeat==1&&s.penalty_freq==0&&s.penalty_present==0))break;
++                    counts_.clear();
++                    for(size_t i=history_start(history.size(),s.penalty_last_n);i<history.size();++i)++counts_[history[i]];
++                    for(auto& c:c_)if(auto it=counts_.find(c.id);it!=counts_.end()){
++                        c.logit=c.logit<=0?c.logit*s.penalty_repeat:c.logit/s.penalty_repeat;
++                        c.logit-=s.penalty_freq*static_cast<double>(it->second)+s.penalty_present;
++                    }
++                    break;
++                }
++                case SampleStage::dry:{
++                    if(a.dry_multiplier<=0||a.dry_penalty_last_n==0)break;
++                    dry_repetitions(history,a,z_,repeats_);
++                    for(auto& c:c_)if(auto it=repeats_.find(c.id);it!=repeats_.end()){
++                        const auto exp=static_cast<double>(it->second-static_cast<size_t>(a.dry_allowed_length));
++                        const double penalty=a.dry_multiplier*std::pow(a.dry_base,exp);
++                        c.logit-=std::min(penalty,static_cast<double>(std::numeric_limits<float>::max()));
++                    }
++                    break;
++                }
++                case SampleStage::top_k:top_k(s.top_k);break;
++                case SampleStage::typ_p:typical(a.typ_p);break;
++                case SampleStage::top_p:top_p(s.top_p);break;
++                case SampleStage::min_p:min_p(s.min_p);break;
++                case SampleStage::xtc:xtc(a,rng);break;
++                case SampleStage::temperature:temperature(s.temperature,a);break;
++            }
++        }
++        normalize();
++        trace_.candidates = c_.size();
++        return c_;
++    }
++    template<class Sampling>
++    int pick(const float* logits,int n,const Sampling& s,const std::vector<int32_t>& history,std::mt19937_64& rng){
++        const auto& candidates=distribution(logits,n,s,history,rng);
++        ++trace_.draws;
++        if(candidates.size()==1)return candidates[0].id;
++        weights_.clear();weights_.reserve(candidates.size());for(const auto& c:candidates)weights_.push_back(c.p);
++        return candidates[std::discrete_distribution<size_t>(weights_.begin(),weights_.end())(rng)].id;
++    }
++};
++
++} // namespace strata::poly
+diff --git a/engine/src/poly/main.cpp b/engine/src/poly/main.cpp
+index 20fc37b..50bf824 100644
+--- a/engine/src/poly/main.cpp
++++ b/engine/src/poly/main.cpp
+@@ -816,6 +816,7 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
+     prefill_only = false;
+     img_keys.clear();
+     s.logit_bias.clear();
++    s.advanced = strata::poly::AdvancedSampling{};
+     char* p = nullptr;
+     max_new = std::strtoll(line.c_str() + (geni ? 5 : 4), &p, 10);
+     pad = -1;
+@@ -848,6 +849,8 @@ bool parse_gen(const std::string& line, long long& max_new, Sampling& s, int32_t
+             if (!parse_img_keys(v, img_keys)) img_keys.clear();
+         } else if (key == "logit_bias") {
+             if (!parse_logit_bias(v, s.logit_bias)) return false;
++        } else if (strata::poly::parse_advanced_option(s.advanced, key, v) == strata::poly::AdvancedOption::invalid) {
++            return false;
+         }
+         // other keys belong to the other engine and are skipped
+     }
+@@ -1235,7 +1238,7 @@ int serve(Session& ss) {
+     engine.trim();
+     std::printf("INFO context=%d expert_slots=%d expert_cache_mib=%lld pool_workers=%d conversation_cache_mib=%lld "
+                 "conversation_cache_slots=%d conversation_cache_min_free_mib=%lld reserve_mib=%d vram_free_mib=%lld vram_elastic=1 "
+-                "batch_slots=%d co_read=%d sessions=1 vision_shm=1 bin_tok=1 logit_bias=1 pinned_tokens=%lld pinned_slots=%zu engine=" STRATA_VERSION "\n",
++                "batch_slots=%d co_read=%d sessions=1 vision_shm=1 bin_tok=1 logit_bias=1 advanced_sampling=1 pinned_tokens=%lld pinned_slots=%zu engine=" STRATA_VERSION "\n",
+                 engine.max_context(), engine.cached_experts(), (long long) (engine.cached_gib() * 1024.0),
+                 engine.threads(), (long long) ss.flags.o.park_mib, ss.flags.o.park_slots, ss.flags.min_free_mib,
+                 engine.reserve_mib(), (long long) engine.vram_free_mib(), (int) slots.size(),
+@@ -1783,6 +1786,7 @@ int serve(Session& ss) {
+         }
+ 
+         const strata::poly::Stats before = engine.stats();
++        ss.sampler.reset_advanced_trace();
+         int64_t resume = 0;
+         Session::Result r;
+         int32_t first = -1;   // the token BGEN's read picks
+@@ -1892,6 +1896,11 @@ int serve(Session& ss) {
+         // the cache's share of the experts looked up while answering: a prompt batch's go through VRAM either way
+         const long long hits = now.gpu_experts - before.gpu_experts;
+         const long long misses = now.cpu_experts - before.cpu_experts;
++        if (s.advanced.active()) {
++            const auto& tr = ss.sampler.advanced_trace();
++            std::printf("SAMPLE %llu %u %.8g %zu\n", (unsigned long long) tr.draws,
++                        tr.stages, tr.effective_temperature, tr.candidates);
++        }
+         std::printf("DONE %lld %lld %.1f %.1f %s %lld %lld %lld %lld %lld 0 0 0.0 %lld 0\n", (long long) r.produced, n,
+                     r.prompt_ms, r.decode_ms, r.finish, (long long) r.guessed_right, (long long) r.guessed,
+                     (long long) r.resume, hits, hits + misses, (long long) r.read);
+diff --git a/engine/src/poly/sampler.hpp b/engine/src/poly/sampler.hpp
+index 4563b9a..cdd18f3 100644
+--- a/engine/src/poly/sampler.hpp
++++ b/engine/src/poly/sampler.hpp
+@@ -1,7 +1,7 @@
+ // src/poly/sampler.hpp - token sampling, repetition penalties, and per-request logit_bias (#436) for strata-poly.
+ #pragma once
+ 
+-#include "engine.hpp"
++#include "advanced_sampling.hpp"
+ 
+ #include <algorithm>
+ #include <climits>
+@@ -14,6 +14,7 @@
+ #include <vector>
+ 
+ namespace strata::poly {
++int most_likely(const float* logits, int n);
+ 
+ struct Sampling {
+     float temperature = 0.f;   // 0: the most likely token
+@@ -23,6 +24,7 @@ struct Sampling {
+     float penalty_repeat = 1.f, penalty_freq = 0.f, penalty_present = 0.f;
+     unsigned long long seed = 0;
+     std::vector<std::pair<int32_t, float>> logit_bias;   ///< per-request (token_id, bias) pairs (#436); <= -100 excludes
++    AdvancedSampling advanced;
+ };
+ 
+ /// Parse `id:bias,id:bias,...` into `out`. Empty string succeeds with empty `out`.
+@@ -62,11 +64,14 @@ inline bool parse_logit_bias(const char* s, std::vector<std::pair<int32_t, float
+ // llama.cpp's sampler chain in its default order: logit_bias, penalties, top-k, top-p, min-p, temperature, then the draw.
+ class Sampler {
+ public:
++    void reset_advanced_trace() { advanced_.reset_trace(); }
++    const AdvancedTrace& advanced_trace() const { return advanced_.trace(); }
+     /// pick() is most_likely() of the logits as they are: no temperature, no penalty, and no logit_bias.
+-    static bool greedy(const Sampling& s) { return s.temperature <= 0.f && !penalizes(s) && s.logit_bias.empty(); }
++    static bool greedy(const Sampling& s) { return !s.advanced.active() && s.temperature <= 0.f && !penalizes(s) && s.logit_bias.empty(); }
+ 
+     int pick(const float* logits, int n_vocab, const Sampling& s, const std::vector<int32_t>& history,
+              std::mt19937_64& rng) {
++        if (s.advanced.active()) return advanced_.pick(logits, n_vocab, s, history, rng);
+         const bool biased = !s.logit_bias.empty();
+         const bool pen = penalizes(s);
+         if (biased || pen) {
+@@ -172,6 +177,7 @@ private:
+     std::vector<float> pen_;
+     std::vector<double> p_;
+     std::unordered_map<int32_t, int> seen_;
++    AdvancedSampler advanced_;
+ };
+ 
+ }  // namespace strata::poly

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "engine_release": "v0.2.20-poly.12",
+  "engine_build": {
+    "source": "release",
+    "version": "0.1.66",
+    "archs": [
+      75,
+      80,
+      86,
+      89,
+      120
+    ],
+    "cuda": "13.0",
+    "src": "12b1aa6eb62bc3af",
+    "vision": "gpu",
+    "vision_src": "ff10911c24d92e04"
+  },
+  "source_repo": "https://github.com/simplexai-labs/PolyStrata",
+  "source_commit": "461eeedf3863208539302fe731624cfc2dbfd16e",
+  "python": "3.12.16",
+  "node": "v20.18.0",
+  "python_packages": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3",
+    "PyYAML": "6.0.3",
+    "certifi": "2026.10.19",
+    "charset-normalizer": "3.5.1",
+    "colorama": "0.4.6",
+    "idna": "3.20",
+    "numpy": "2.5.3",
+    "pillow": "13.0.0",
+    "psutil": "7.2.2",
+    "regex": "2026.9.10",
+    "requests": "2.34.2",
+    "tqdm": "4.70.1",
+    "truststore": "0.10.5",
+    "urllib3": "2.8.0"
+  },
+  "model_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "model_revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+  "source_archives": [
+    {
+      "name": "strata-poly-windows-x64-7c16e2d38bef8f3b.zip",
+      "size": 91904813,
+      "sha256": "6d48242b2ca251f280530652bbd434c41aba64530e72db07faa653bbf57d762c"
+    },
+    {
+      "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "size": 426314199,
+      "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+    }
+  ],
+  "network_default": "loopback only; offline inference; no MCP"
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "incident-extraction",
+    "prompt": "Extract an incident record. Ticket DX-482; service ingestion-api; HTTP status 503; three failed attempts; retry is permitted. Return only JSON with ticket (string), service (string), status (integer), attempts (integer), retryable (boolean).",
+    "schema": {"type":"object","properties":{"ticket":{"type":"string"},"service":{"type":"string"},"status":{"type":"integer"},"attempts":{"type":"integer"},"retryable":{"type":"boolean"}},"required":["ticket","service","status","attempts","retryable"],"additionalProperties":false},
+    "expected": {"ticket":"DX-482","service":"ingestion-api","status":503,"attempts":3,"retryable":true}
+  },
+  {
+    "id": "read-only-tool-selection",
+    "prompt": "Inspect lines 12 through 28 of src/main.rs. Use the available read_file function once with the exact path and line range. Do not answer from memory and do not modify any file.",
+    "tools": [{"type":"function","function":{"name":"read_file","description":"Read a range of source lines without modification","parameters":{"type":"object","properties":{"path":{"type":"string"},"start_line":{"type":"integer"},"end_line":{"type":"integer"}},"required":["path","start_line","end_line"],"additionalProperties":false}}}],
+    "expected_tool": {"name":"read_file","arguments":{"path":"src/main.rs","start_line":"12","end_line":"28"}}
+  },
+  {
+    "id": "inventory-invariant",
+    "prompt": "A warehouse has 23 units total and 9 reserved units. Release 4 reserved units, then evaluate an order for 20 units without allowing negative availability. Do not apply the order if rejected. Return only JSON with reserved, available, requested, deficit (integers) and accepted (boolean).",
+    "schema": {"type":"object","properties":{"reserved":{"type":"integer"},"available":{"type":"integer"},"requested":{"type":"integer"},"deficit":{"type":"integer"},"accepted":{"type":"boolean"}},"required":["reserved","available","requested","deficit","accepted"],"additionalProperties":false},
+    "expected": {"reserved":5,"available":18,"requested":20,"deficit":2,"accepted":false}
+  },
+  {
+    "id": "idempotency-replay",
+    "prompt": "Initial balance is 100. Process requests in order: key a adds 15; key b subtracts 8; key a adds 15 again; key c subtracts 4. Duplicate keys must not mutate the balance. Return only JSON with balance (integer), applied_keys (array in execution order), ignored_keys (array in execution order), applied_count (integer).",
+    "schema": {"type":"object","properties":{"balance":{"type":"integer"},"applied_keys":{"type":"array","items":{"type":"string"}},"ignored_keys":{"type":"array","items":{"type":"string"}},"applied_count":{"type":"integer"}},"required":["balance","applied_keys","ignored_keys","applied_count"],"additionalProperties":false},
+    "expected": {"balance":103,"applied_keys":["a","b","c"],"ignored_keys":["a"],"applied_count":3}
+  }
+]

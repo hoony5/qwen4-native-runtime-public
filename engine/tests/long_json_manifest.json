@@ -1,0 +1,137 @@
+[
+  {
+    "context": 32768,
+    "records": 447,
+    "contract": "registry-json-v1",
+    "corpus": "independent-holdout",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^R[0-9]{5}$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "code",
+        "port"
+      ],
+      "additionalProperties": false
+    },
+    "prompt_lengths": [
+      25665,
+      25665
+    ],
+    "common_prefix": 25642,
+    "targets": [
+      "node-0158",
+      "node-0035"
+    ],
+    "expected": [
+      {
+        "code": "R19151",
+        "port": 47707
+      },
+      {
+        "code": "R30243",
+        "port": 26956
+      }
+    ],
+    "fixture_sha256": "54d3684d301390bfabd207e0371247d07829623d1fce47ec0b52816cb461cbc8"
+  },
+  {
+    "context": 65536,
+    "records": 896,
+    "contract": "registry-json-v1",
+    "corpus": "original-registry-new-contract",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^R[0-9]{5}$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "code",
+        "port"
+      ],
+      "additionalProperties": false
+    },
+    "prompt_lengths": [
+      51215,
+      51215
+    ],
+    "common_prefix": 51192,
+    "targets": [
+      "service-0224",
+      "service-0672"
+    ],
+    "expected": [
+      {
+        "code": "R75585",
+        "port": 45475
+      },
+      {
+        "code": "R23297",
+        "port": 15811
+      }
+    ],
+    "fixture_sha256": "c65bb2d8c8db69f167f4a4013dda7241d3e36ea0c3035ebc4b758c4b792829cc"
+  },
+  {
+    "context": 131072,
+    "records": 1794,
+    "contract": "registry-json-v1",
+    "corpus": "original-registry-new-contract",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^R[0-9]{5}$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "code",
+        "port"
+      ],
+      "additionalProperties": false
+    },
+    "prompt_lengths": [
+      102321,
+      102321
+    ],
+    "common_prefix": 102297,
+    "targets": [
+      "service-0448",
+      "service-1345"
+    ],
+    "expected": [
+      {
+        "code": "R49441",
+        "port": 30643
+      },
+      {
+        "code": "R42784",
+        "port": 21472
+      }
+    ],
+    "fixture_sha256": "bca1d168903132202bd9a40991353462a69b13b689dc43c3aada463fc1afc653"
+  }
+]

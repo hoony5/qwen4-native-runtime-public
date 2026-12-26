@@ -1,0 +1,186 @@
+{
+  "version": "128k-endpoint-pacing-v1",
+  "context": 131072,
+  "segment_tokens": 8192,
+  "engine_sha256": "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+  "fixture_sha256": "bca1d168903132202bd9a40991353462a69b13b689dc43c3aada463fc1afc653",
+  "baseline_start_gpu_c": 50,
+  "max_start_gpu_c": 55,
+  "target_endpoint_c": 72,
+  "hard_gpu_c": 78,
+  "production_selection_enabled": false,
+  "sources": [
+    {
+      "workload": "long-prefill-128k-zero-draft",
+      "receipt_sha256": "fe3aa89b6bcb7621b501bd9a33adddef38fe74612caef844f7566efed1a92357",
+      "selected_log_sha256": "63404e284fca4000037c68e3bc84467ffb62a9851600f4ddede7fd94caa33540",
+      "engine_log_sha256": "c5c0228283f933d8765ba8025aa75216b733d2fca31914b0f674311d3677e0af",
+      "engine_sha256": "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+      "fixture_sha256": "bca1d168903132202bd9a40991353462a69b13b689dc43c3aada463fc1afc653",
+      "experts": 1528,
+      "newly_read": 204642,
+      "prefill_ms": 300334.4,
+      "cooling_ms": 1013798,
+      "inference_ms": 1317818,
+      "peak_gpu_c": 73,
+      "peak_vram_mib": 6947,
+      "active_prefill_tps": 681.3804878828399,
+      "cooling_inclusive_tps": 155.2885148024993,
+      "cooling_fraction": 0.7693004648593357,
+      "zero_cooling_arithmetic_upper_bound": 4.334642457733044
+    },
+    {
+      "workload": "long-prefill-128k-zero-draft-reverse",
+      "receipt_sha256": "9fe1e3f4774e42d39ea323151d4b60a1b652beab8f9e2168d90bfa3c3b40623b",
+      "selected_log_sha256": "54e530cfc9d9bc61c568ded41fbb4d254f285b288ecbee77ad9d021469090cc8",
+      "engine_log_sha256": "7e4ef5f53cb2b6b2fe5f4a2fba4c5ec687674497349e9db01c667de04df111c1",
+      "engine_sha256": "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+      "fixture_sha256": "bca1d168903132202bd9a40991353462a69b13b689dc43c3aada463fc1afc653",
+      "experts": 1528,
+      "newly_read": 204642,
+      "prefill_ms": 297680.69999999995,
+      "cooling_ms": 1048155,
+      "inference_ms": 1349293,
+      "peak_gpu_c": 73,
+      "peak_vram_mib": 6949,
+      "active_prefill_tps": 687.4547123814209,
+      "cooling_inclusive_tps": 151.66609476221993,
+      "cooling_fraction": 0.7768179335400095,
+      "zero_cooling_arithmetic_upper_bound": 4.4806467466742825
+    }
+  ],
+  "stages": [
+    {
+      "stage": 0,
+      "prompt_tokens": 8192,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 12,
+      "start_gpu_limit_c": 55,
+      "observed_max_end_gpu_c": 62,
+      "baseline_cooling_ms": 78870
+    },
+    {
+      "stage": 1,
+      "prompt_tokens": 16384,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 14,
+      "start_gpu_limit_c": 55,
+      "observed_max_end_gpu_c": 64,
+      "baseline_cooling_ms": 73842
+    },
+    {
+      "stage": 2,
+      "prompt_tokens": 24576,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 16,
+      "start_gpu_limit_c": 55,
+      "observed_max_end_gpu_c": 66,
+      "baseline_cooling_ms": 111957
+    },
+    {
+      "stage": 3,
+      "prompt_tokens": 32768,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 17,
+      "start_gpu_limit_c": 55,
+      "observed_max_end_gpu_c": 67,
+      "baseline_cooling_ms": 143157
+    },
+    {
+      "stage": 4,
+      "prompt_tokens": 40960,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 18,
+      "start_gpu_limit_c": 54,
+      "observed_max_end_gpu_c": 68,
+      "baseline_cooling_ms": 160880
+    },
+    {
+      "stage": 5,
+      "prompt_tokens": 49152,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 19,
+      "start_gpu_limit_c": 53,
+      "observed_max_end_gpu_c": 69,
+      "baseline_cooling_ms": 174090
+    },
+    {
+      "stage": 6,
+      "prompt_tokens": 57344,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 20,
+      "start_gpu_limit_c": 52,
+      "observed_max_end_gpu_c": 70,
+      "baseline_cooling_ms": 173314
+    },
+    {
+      "stage": 7,
+      "prompt_tokens": 65536,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 21,
+      "start_gpu_limit_c": 51,
+      "observed_max_end_gpu_c": 71,
+      "baseline_cooling_ms": 185137
+    },
+    {
+      "stage": 8,
+      "prompt_tokens": 73728,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 21,
+      "start_gpu_limit_c": 51,
+      "observed_max_end_gpu_c": 71,
+      "baseline_cooling_ms": 183443
+    },
+    {
+      "stage": 9,
+      "prompt_tokens": 81920,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 22,
+      "start_gpu_limit_c": 50,
+      "observed_max_end_gpu_c": 72,
+      "baseline_cooling_ms": 187157
+    },
+    {
+      "stage": 10,
+      "prompt_tokens": 90112,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 22,
+      "start_gpu_limit_c": 50,
+      "observed_max_end_gpu_c": 72,
+      "baseline_cooling_ms": 196692
+    },
+    {
+      "stage": 11,
+      "prompt_tokens": 98304,
+      "newly_read": 8192,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 23,
+      "start_gpu_limit_c": 50,
+      "observed_max_end_gpu_c": 73,
+      "baseline_cooling_ms": 191638
+    },
+    {
+      "stage": 12,
+      "prompt_tokens": 102321,
+      "newly_read": 4017,
+      "observations": 4,
+      "max_observed_endpoint_rise_c": 13,
+      "start_gpu_limit_c": 55,
+      "observed_max_end_gpu_c": 63,
+      "baseline_cooling_ms": 201776
+    }
+  ],
+  "changed_stage_cooling_fraction_upper_bound": 0.5573318845747327,
+  "scope": "fixture-scoped experimental temperature schedule derived from four endpoint observations per stage; endpoints are not instantaneous peaks or thermal guarantees; no speedup claim before real replicated runs"
+}

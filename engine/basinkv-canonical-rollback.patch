@@ -1,0 +1,12 @@
+diff --git a/engine/src/poly/basinkv.cu b/engine/src/poly/basinkv.cu
+--- a/engine/src/poly/basinkv.cu
++++ b/engine/src/poly/basinkv.cu
+@@ -3123,7 +3123,7 @@
+             tail_from_slot = dst_slot;
+         }
+     }
+-    impl_->rebuild_hot_slab_for_len(layer, new_seq_len, /*preserve_sparse=*/true, tail_from_slot, ms);
++    impl_->rebuild_hot_slab_for_len(layer, new_seq_len, /*preserve_sparse=*/false, tail_from_slot, ms);
+ }
+ 
+ void BasinKvPool::truncate_all(int32_t new_seq_len, void* main_stream) {

@@ -1,0 +1,12 @@
+diff --git a/engine/src/poly/basinkv.cu b/engine/src/poly/basinkv.cu
+--- a/engine/src/poly/basinkv.cu
++++ b/engine/src/poly/basinkv.cu
+@@ -3245,7 +3245,7 @@
+         bck(cudaGetLastError(), "set_scalars(short)");
+     } else {
+         // Long context (> W * B): rebuild canonical zero-hole hot slab (sink + preserved/backfilled sparse + ring + tail)
+-        impl_->rebuild_hot_slab_for_len(layer, end_pos, /*preserve_sparse=*/true,
++        impl_->rebuild_hot_slab_for_len(layer, end_pos, /*preserve_sparse=*/false,
+                                         (tail_rem > 0) ? open_slot : -1, ms);
+     }
+ }

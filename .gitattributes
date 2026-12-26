@@ -1,0 +1,5 @@
+# Release assets and manifest hashes require exact original bytes on checkout.
+* -text
+*.png binary
+*.woff2 binary
+*.ico binary

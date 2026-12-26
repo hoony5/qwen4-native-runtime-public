@@ -1,0 +1,41 @@
+{
+    "schema":  1,
+    "release":  "2026-12-09-sm86",
+    "runtime_sha256":  "15d7b655c05ebbb67d1ab2c09cc550fc11bd2d0d435b7fdd895467826871920a",
+    "engine_sha256":  "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+    "unit_tests":  51,
+    "ssd_checks":  4,
+    "long_context":  {
+                         "prompt_tokens":  130721,
+                         "completion_tokens":  58,
+                         "cached_tokens":  129024,
+                         "finish":  "stop",
+                         "answer_correct":  true,
+                         "cache_action":  "skipped",
+                         "cache_reason":  "longer_warm_prefix",
+                         "warm_prefix_candidate_tokens":  130703
+                     },
+    "long_stages":  27,
+    "peak_long_gpu_c":  77,
+    "minimum_long_free_ram_gib":  5.230308532714844,
+    "production_checks":  4,
+    "portable_actual_checks":  8,
+    "sdk":  {
+                "openai":  "6.49.0",
+                "anthropic":  "1.18.0",
+                "chat_answer":  "42",
+                "responses_stream_completed":  true,
+                "messages_answer":  "42",
+                "token_count":  36
+            },
+    "browser_runtime_exceptions":  0,
+    "physical_second_pc_tested":  false,
+    "remote_mac_browser_tested":  false,
+    "production_resumed":  true,
+    "limitations":  [
+                        "Evidence from source release; this checkout has not yet been rebuilt.",
+                        "128K was incremental prefill, not cold full-prompt throughput.",
+                        "New advanced engine is SM86.",
+                        "No physical second-PC inference."
+                    ]
+}

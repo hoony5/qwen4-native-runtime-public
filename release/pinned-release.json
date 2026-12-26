@@ -1,0 +1,38 @@
+{
+    "schema":  1,
+    "release":  "2026-12-09-sm86",
+    "runtime_sha256":  "15d7b655c05ebbb67d1ab2c09cc550fc11bd2d0d435b7fdd895467826871920a",
+    "engine_sha256":  "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+    "runtime_manifest_sha256":  "271feed4a6b554798ec31d328b40a33aa9fd20eaf270e254ed76d043dc75fede",
+    "model_manifest_sha256":  "9acad7f58c7619d66612e3fb42b049de731404cbc0aff3fb34b5526f46d1854c",
+    "engine_upstream":  {
+                            "commit":  "461eeedf3863208539302fe731624cfc2dbfd16e",
+                            "patch_sha256":  "6017b8fbe37f1ae650bb22e399350fb97ac1757ef57a50e2ec28720d201d4a64",
+                            "compute_capability":  "8.6",
+                            "repo":  "https://github.com/simplexai-labs/PolyStrata.git",
+                            "patch":  "engine/advanced-sampling-traced.patch",
+                            "cuda":  "13.0.3"
+                        },
+    "web_upstream":  {
+                         "commit":  "b40e0def70e260e59b1e065c9877db04197a2b08",
+                         "source_paths":  [
+                                              "ui/apps/chat",
+                                              "ui/lib/ui",
+                                              "ui/lib/voice",
+                                              "ui/lib/harness",
+                                              "ui/lib/huggingface"
+                                          ],
+                         "repo":  "https://github.com/ggml-org/llama.cpp.git",
+                         "tag":  "b13070",
+                         "snapshot_routes":  287
+                     },
+    "model":  {
+                  "license":  "apache-2.0",
+                  "revision":  "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+                  "repo":  "unsloth/Qwen4-35B-A3B-GGUF"
+              },
+    "runtime_toolchain":  "1.100.1-x86_64-pc-windows-gnu",
+    "ingress_sdk":  "10.0.300",
+    "artifacts_in_git":  false,
+    "physical_second_pc_tested":  false
+}

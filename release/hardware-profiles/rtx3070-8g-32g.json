@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "nvidia-8g-32g-baseline",
+  "minimum": {
+    "ram_total_mib": 30720,
+    "ram_free_mib": 14336,
+    "vram_total_mib": 8192,
+    "vram_free_mib": 6500,
+    "driver_major": 580
+  },
+  "engine": {
+    "context_tokens": 131072,
+    "vram_reserve_mib": 1536,
+    "ram_experts_mib": 10240,
+    "prompt_checkpoints": 2,
+    "conversation_cache_mib": 3072,
+    "conversation_cache_slots": 8,
+    "conversation_cache_min_tokens": 1024,
+    "conversation_cache_min_free_mib": 3072,
+    "idle_unload_s": 120
+  },
+  "ssd_cache": {
+    "min_tokens": 4096,
+    "max_entry_tokens": 32768,
+    "max_entry_mib": 2048,
+    "disk_reserve_mib": 10240,
+    "max_total_mib": 8192,
+    "max_entries": 32,
+    "ttl_seconds": 604800
+  },
+  "gpu_queue": {
+    "capacity": 4,
+    "wait_ms": 30000
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "schema": "qwen4-native-runtime.public-screening-summary.v1",
+  "date": "2026-12-26",
+  "hardware": "RTX 3060 Ti 8 GiB / 64 GiB RAM",
+  "tested_engine_sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+  "pinned_sm86_sha256": "f81614278d952e6c264ba2609d371ee37f25514e6e7b99a9d2b8303b0370b8cb",
+  "pinned_sm86_qualified": false,
+  "new_graphics_requests": 151,
+  "decision": "retain existing engine and settings; no experimental configuration merged",
+  "selected": {
+    "model": "Qwen4 35B-A3B UD-IQ4_XS",
+    "max_context": 131072,
+    "MTP_window": 3,
+    "expert_cache": "dynamic",
+    "basinkv": {
+      "resident": 2048,
+      "cap": 8,
+      "index": "quest",
+      "kv_quant": "int8"
+    },
+    "native_ipc": "unchanged",
+    "prefix_ssd_ram_cache": "retain existing"
+  },
+  "excluded": [
+    {
+      "candidate": "DFlash",
+      "reason": "previous screening slower; not qualified"
+    },
+    {
+      "candidate": "fixed Expert placement",
+      "reason": "128K active time 157.938 vs historical baseline 144.303 s; cache eviction 1 vs 0; 32K short oracle score 3/5 vs 4/5"
+    },
+    {
+      "candidate": "cold Q2 LUT",
+      "reason": "one 6.3K long oracle failure; repacking overhead and host RAM cost"
+    },
+    {
+      "candidate": "native LUT",
+      "reason": "12.7K cold total 21.1864 vs 14.8625/16.9421 s controls; increased RAM pressure"
+    },
+    {
+      "candidate": "fixed tail skip or smaller BasinKV cap",
+      "reason": "no robust holdout benefit"
+    },
+    {
+      "candidate": "defer-rank or stage-ring/next",
+      "reason": "previous screen slower"
+    },
+    {
+      "candidate": "learned Expert frequency profile",
+      "reason": "no robust holdout benefit"
+    },
+    {
+      "candidate": "disable speculation",
+      "reason": "no consistent benefit, short oracle score lower in stability run"
+    }
+  ],
+  "summaries": [
+    {
+      "engine_sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+      "pinned_engine_matches": false,
+      "context": 32768,
+      "actual_long_prompt_tokens": 6370,
+      "requests": 49,
+      "rows": [
+        {
+          "name": "control-a",
+          "exit": 0,
+          "short_median_s": 1.3149,
+          "cold_s": 9.1437,
+          "warm_s": 2.5599,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 24724,
+          "peak_gpu_c": 56,
+          "startup_s": 6.4217617000686005
+        },
+        {
+          "name": "cull-cap4",
+          "exit": 0,
+          "short_median_s": 1.3652,
+          "cold_s": 8.6282,
+          "warm_s": 2.486,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 24045,
+          "peak_gpu_c": 60,
+          "startup_s": 5.624991000047885
+        },
+        {
+          "name": "cull-tail6",
+          "exit": 0,
+          "short_median_s": 1.1679,
+          "cold_s": 8.0653,
+          "warm_s": 2.3904,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 7054,
+          "min_free_ram_mib": 23828,
+          "peak_gpu_c": 64,
+          "startup_s": 5.568596899975091
+        },
+        {
+          "name": "defer-rank4",
+          "exit": 0,
+          "short_median_s": 2.1694,
+          "cold_s": 14.6049,
+          "warm_s": 4.5839,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 23623,
+          "peak_gpu_c": 58,
+          "startup_s": 5.826551000005566
+        },
+        {
+          "name": "stream-batch512",
+          "exit": 0,
+          "short_median_s": 1.5174,
+          "cold_s": 9.6879,
+          "warm_s": 2.4506,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 24192,
+          "peak_gpu_c": 53,
+          "startup_s": 5.754263999988325
+        },
+        {
+          "name": "lod-cold-q2",
+          "exit": 0,
+          "short_median_s": 0.7879,
+          "cold_s": 8.5263,
+          "warm_s": 1.6231,
+          "short_exact": 4,
+          "long_exact": 1,
+          "different_tokens": [
+            "code",
+            "ko",
+            "long-1"
+          ],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 17659,
+          "peak_gpu_c": 56,
+          "startup_s": 43.021897300030105
+        },
+        {
+          "name": "control-b",
+          "exit": 0,
+          "short_median_s": 1.3443,
+          "cold_s": 9.2485,
+          "warm_s": 2.5926,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 24604,
+          "peak_gpu_c": 61,
+          "startup_s": 5.459035299951211
+        }
+      ],
+      "decision": "No production changes. Q2 long oracle failure, tail skip approximate and unqualified; exact pinned binary not tested. Two baseline controls; one pass per candidate, no 128K qualification in this screen."
+    },
+    {
+      "engine_sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+      "pinned_engine_matches": false,
+      "context": 32768,
+      "actual_long_prompt_tokens": 12745,
+      "requests": 48,
+      "rows": [
+        {
+          "name": "control-a",
+          "exit": 0,
+          "short_median_s": 1.3553,
+          "prefix_s": 8.4818,
+          "cold_total_s": 14.8625,
+          "warm_s": 2.4571,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [],
+          "peak_vram_mib": 6939,
+          "min_free_ram_mib": 23529,
+          "peak_gpu_c": 64,
+          "startup_s": 6.289089699974284
+        },
+        {
+          "name": "lod-cold-lut",
+          "exit": 0,
+          "short_median_s": 1.0083,
+          "prefix_s": 13.0991,
+          "cold_total_s": 21.1864,
+          "warm_s": 2.3944,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 7099,
+          "min_free_ram_mib": 9583,
+          "peak_gpu_c": 60,
+          "startup_s": 33.32530470006168
+        },
+        {
+          "name": "learned-profile",
+          "exit": 0,
+          "short_median_s": 1.4832,
+          "prefix_s": 9.0643,
+          "cold_total_s": 15.9434,
+          "warm_s": 2.696,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [],
+          "peak_vram_mib": 7008,
+          "min_free_ram_mib": 23667,
+          "peak_gpu_c": 65,
+          "startup_s": 18.87900139996782
+        },
+        {
+          "name": "adaptive-tail6",
+          "exit": 0,
+          "short_median_s": 1.624,
+          "prefix_s": 10.54,
+          "cold_total_s": 20.3602,
+          "warm_s": 3.1373,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [
+            "ko"
+          ],
+          "peak_vram_mib": 7008,
+          "min_free_ram_mib": 23466,
+          "peak_gpu_c": 59,
+          "startup_s": 5.2529737000586465
+        },
+        {
+          "name": "adaptive-cap6",
+          "exit": 0,
+          "short_median_s": 1.5312,
+          "prefix_s": 8.2482,
+          "cold_total_s": 15.1404,
+          "warm_s": 2.688,
+          "short_exact": 3,
+          "long_exact": 2,
+          "different_tokens": [],
+          "peak_vram_mib": 7008,
+          "min_free_ram_mib": 24627,
+          "peak_gpu_c": 58,
+          "startup_s": 5.367110999999568
+        },
+        {
+          "name": "control-b",
+          "exit": 0,
+          "short_median_s": 1.6586,
+          "prefix_s": 9.4193,
+          "cold_total_s": 16.9421,
+          "warm_s": 3.1691,
+          "short_exact": 3,
+          "long_exact": 1,
+          "different_tokens": [
+            "long-1"
+          ],
+          "peak_vram_mib": 7008,
+          "min_free_ram_mib": 22702,
+          "peak_gpu_c": 58,
+          "startup_s": 5.485946299973875
+        }
+      ],
+      "decision": "No production changes. Cold LUT startup and long prefill overhead, learned profile/skip/cap no robust speed gain; control B long answer failed. Single run per candidate; no 128K or fixed SM86 qualification."
+    },
+    {
+      "engine_sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+      "pinned_engine_matches": false,
+      "context": 32768,
+      "actual_long_prompt_tokens": 12745,
+      "requests": 40,
+      "rows": [
+        {
+          "name": "control",
+          "exit": 0,
+          "short_median_s": 1.475,
+          "cold_total_s": 15.534500000000001,
+          "warm_median_s": 2.7721,
+          "short_exact": 4,
+          "long_exact": 4,
+          "repeat_raw_match": [
+            true,
+            true
+          ],
+          "peak_vram_mib": 7015,
+          "min_free_ram_mib": 23080,
+          "peak_gpu_c": 60,
+          "startup_s": 5.692815600079484
+        },
+        {
+          "name": "no-spec",
+          "exit": 0,
+          "short_median_s": 1.2552,
+          "cold_total_s": 15.5212,
+          "warm_median_s": 2.635,
+          "short_exact": 3,
+          "long_exact": 4,
+          "repeat_raw_match": [
+            true,
+            true
+          ],
+          "peak_vram_mib": 7012,
+          "min_free_ram_mib": 20100,
+          "peak_gpu_c": 66,
+          "startup_s": 6.028748200042173
+        },
+        {
+          "name": "freeze",
+          "exit": 0,
+          "short_median_s": 1.1873,
+          "cold_total_s": 13.863900000000001,
+          "warm_median_s": 2.481,
+          "short_exact": 3,
+          "long_exact": 4,
+          "repeat_raw_match": [
+            true,
+            true
+          ],
+          "peak_vram_mib": 7300,
+          "min_free_ram_mib": 22547,
+          "peak_gpu_c": 60,
+          "startup_s": 5.261335600051098
+        },
+        {
+          "name": "freeze-no-spec",
+          "exit": 0,
+          "short_median_s": 1.0995,
+          "cold_total_s": 17.1884,
+          "warm_median_s": 4.0778,
+          "short_exact": 3,
+          "long_exact": 4,
+          "repeat_raw_match": [
+            true,
+            true
+          ],
+          "peak_vram_mib": 7300,
+          "min_free_ram_mib": 22086,
+          "peak_gpu_c": 59,
+          "startup_s": 5.311016899999231
+        }
+      ],
+      "decision": "No root cause isolated: previous wrong long answer did not recur. Freeze candidate screening only; short oracle score declined versus this run; no production change."
+    },
+    {
+      "engine_sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+      "same_engine": true,
+      "pinned_engine_matches": false,
+      "baseline_is_historical": true,
+      "rows": [
+        {
+          "name": "128k-baseline",
+          "status": "completed",
+          "exit": 0,
+          "requests": 14,
+          "active_s": 144.303,
+          "cooling_s": 44.71,
+          "active_and_cooling_s": 189.013,
+          "startup_s": 5.475895100040361,
+          "long_answer_times": [
+            9.1752,
+            6.2528
+          ],
+          "long_exact": 2,
+          "long_reused": [
+            98304,
+            100352
+          ],
+          "peak_vram_mib": 7057,
+          "min_free_ram_mib": 17980,
+          "peak_gpu_c": 72,
+          "actual_prompt": 102207
+        },
+        {
+          "name": "freeze-128k",
+          "status": "completed",
+          "exit": 0,
+          "requests": 14,
+          "active_s": 157.938,
+          "cooling_s": 36.58,
+          "active_and_cooling_s": 194.518,
+          "startup_s": 11.508149600005709,
+          "long_answer_times": [
+            9.3733,
+            9.3072
+          ],
+          "long_exact": 2,
+          "long_reused": [
+            98304,
+            100352
+          ],
+          "peak_vram_mib": 7299,
+          "min_free_ram_mib": 14058,
+          "peak_gpu_c": 73,
+          "actual_prompt": 102207
+        }
+      ],
+      "decision": "No production changes; freeze 128K quality 2/2 but speed gain not established, prior short oracle regression, exact pinned SM86 not tested."
+    }
+  ],
+  "limitations": [
+    "Single candidate arm per screening; historical 128K baseline rather than concurrent paired run.",
+    "128K configuration with actual 102207 tokens, not full 131072 input or multi-hour soak.",
+    "Baseline long answer variation not reproduced; root cause remains unisolated.",
+    "True per-expert dynamic precision and next-access prediction not implemented.",
+    "Pinned SM86 binary unavailable in tested environment; no qualification claimed."
+  ],
+  "evidence_scope": "Aggregate measurement summary; raw private operational records not redistributed."
+}

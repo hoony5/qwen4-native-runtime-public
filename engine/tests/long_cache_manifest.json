@@ -1,0 +1,122 @@
+[
+  {
+    "context": 8192,
+    "records": 110,
+    "prompt_lengths": [
+      6370,
+      6370
+    ],
+    "common_prefix": 6360,
+    "targets": [
+      "service-0027",
+      "service-0082"
+    ],
+    "expected": [
+      {
+        "code": "R45542",
+        "port": 14546
+      },
+      {
+        "code": "R31087",
+        "port": 23181
+      }
+    ],
+    "fixture_sha256": "b42c18ac61af206c80649b94fea7982d8797681560fcb9d47297e9b36c9014cb"
+  },
+  {
+    "context": 16384,
+    "records": 222,
+    "prompt_lengths": [
+      12745,
+      12745
+    ],
+    "common_prefix": 12734,
+    "targets": [
+      "service-0055",
+      "service-0166"
+    ],
+    "expected": [
+      {
+        "code": "R87274",
+        "port": 18942
+      },
+      {
+        "code": "R66283",
+        "port": 36369
+      }
+    ],
+    "fixture_sha256": "20e2335bfee6c98a6debe60ffbb404a266119e820a396dd8f432b74a521900ff"
+  },
+  {
+    "context": 32768,
+    "records": 447,
+    "prompt_lengths": [
+      25552,
+      25552
+    ],
+    "common_prefix": 25541,
+    "targets": [
+      "service-0111",
+      "service-0335"
+    ],
+    "expected": [
+      {
+        "code": "R80738",
+        "port": 27734
+      },
+      {
+        "code": "R54594",
+        "port": 12902
+      }
+    ],
+    "fixture_sha256": "40c51e4ccb4d83befb69ec944a86bff574246518d300509d5791d16c5b1e72f4"
+  },
+  {
+    "context": 65536,
+    "records": 896,
+    "prompt_lengths": [
+      51101,
+      51101
+    ],
+    "common_prefix": 51090,
+    "targets": [
+      "service-0224",
+      "service-0672"
+    ],
+    "expected": [
+      {
+        "code": "R75585",
+        "port": 45475
+      },
+      {
+        "code": "R23297",
+        "port": 15811
+      }
+    ],
+    "fixture_sha256": "f6b6961df197c286fa03976cb6cf4bc48b8caae76409738d60b681f75151dedd"
+  },
+  {
+    "context": 131072,
+    "records": 1794,
+    "prompt_lengths": [
+      102207,
+      102207
+    ],
+    "common_prefix": 102195,
+    "targets": [
+      "service-0448",
+      "service-1345"
+    ],
+    "expected": [
+      {
+        "code": "R49441",
+        "port": 30643
+      },
+      {
+        "code": "R42784",
+        "port": 21472
+      }
+    ],
+    "fixture_sha256": "97a8b96d049e3883e7ab84b04ab0bafefe481343d7f31b46f2e9269d2868dce0"
+  }
+]
