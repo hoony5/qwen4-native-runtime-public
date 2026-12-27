@@ -1,0 +1,12 @@
+{
+  "model": "Qwen4-35B-A3B-Single",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Calculate 19+23. Return only the integer."
+    }
+  ],
+  "stream": false,
+  "max_tokens": 512,
+  "temperature": 0
+}

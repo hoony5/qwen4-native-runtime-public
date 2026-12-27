@@ -1,0 +1,42 @@
+{
+  "model": "Qwen4-35B-A3B-Single",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Call calculate_add using left 19 and right 23. Use its result, then return only the integer."
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_add",
+        "description": "Add the two supplied integers.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "left": {
+              "type": "integer"
+            },
+            "right": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "left",
+            "right"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "tool_choice": {
+    "type": "function",
+    "function": {
+      "name": "calculate_add"
+    }
+  },
+  "max_tokens": 512,
+  "temperature": 0
+}
