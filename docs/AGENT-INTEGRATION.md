@@ -65,10 +65,17 @@ the final answer.
 The same flow works conceptually for an MCP-enabled agent: the host
 discovers MCP tools, translates their schemas into function definitions,
 validates the generated call, executes the authorized tool through its MCP
-client, and returns the result to the model. There is **no public MCP
-server or direct MCP transport** in this source snapshot. The native
-`strata_mcp` option is not supported. Connect the API as a model provider,
-not as an MCP endpoint.
+client, and returns the result to the model. The native `strata_mcp` option remains unsupported. The separate MCP stdio adapter exposes the local model as tools; it does not execute the agent's external MCP tools.
+
+### Register the stdio adapter
+
+After running Install.cmd and Run.cmd, use the absolute extracted executable path in your MCP client configuration:
+
+~~~json
+{"mcpServers":{"qwen-local":{"command":"C:\\QwenKit\\qwen-mcp.exe","args":[]}}}
+~~~
+
+The adapter implements the MCP 2025-11-25 handshake (also negotiates earlier supported versions). Call qwen_health, qwen_models, then qwen_chat with a prompt and optional max_tokens. Use --port for a different local gateway port. The adapter never starts an engine, runs external tools or connects to a remote host. Use the direct HTTP API when you want Qwen as the agent's model provider.
 
 ## Compatibility limits
 
@@ -85,3 +92,18 @@ The request shapes above follow the actual verification path in
 native options are in [runtime/src/native_options.rs](../runtime/src/native_options.rs).
 The published project currently has historical inference evidence, not a
 fresh test of the pinned SM86 binary.
+
+## Reproduce the MCP test
+
+With the extracted and installed kit, Node.js 22 or later, free ports 28791
+and 28792, and no other loaded engine, run from the source checkout:
+
+~~~powershell
+npm ci --prefix tests/mcp --ignore-scripts
+node tests/mcp/verify.mjs C:\QwenKit C:\Qwen4-Native-Win64-128K.state C:\QwenMcpTest
+~~~
+
+This test uses the independent MCP SDK, starts a test gateway, verifies the
+tools, calls the GPU model, and stops its own gateway. Node.js is only for
+this development test, not the runtime or MCP adapter.
+See [the preview evidence](../verification/public-bootstrap-mcp-20261227.json).

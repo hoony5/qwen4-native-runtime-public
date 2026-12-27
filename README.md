@@ -10,8 +10,7 @@ MTP window 3 and BasinKV INT8. There is no Python runtime dependency.
 
 ## Install
 
-This is a source-only release. An installable Windows ZIP is not available yet.
-If you want to build the components yourself, start with [the build guide](docs/BUILD.md).
+Download the Windows x64 bootstrap ZIP from [Releases](https://github.com/hoony5/qwen4-native-runtime-public/releases). The installer fetches the pinned upstream engine, CUDA DLLs, UI and model, then verifies their identities. This public build uses the previously tested fallback engine, not the unavailable patched SM86 binary. For source builds, see [the build guide](docs/BUILD.md).
 
 Reference hardware:
 
@@ -24,16 +23,16 @@ Reference hardware:
 
 See [hardware profiles](docs/HARDWARE-PROFILES.md) for other configurations.
 
-Once you have a complete verified portable kit, open PowerShell in that directory:
+Extract the ZIP into a new directory and open PowerShell there:
 
 ~~~powershell
-.\Setup.cmd --download
+.\Install.cmd
 .\Verify.cmd
 .\Run.cmd
 ~~~
 
-Setup downloads the pinned model and checks the files. If you already have
-the model, use `.\Setup.cmd "D:\Models\Qwen4"` instead.
+Install downloads and verifies the dependencies and model. If you already have
+the exact model, use `.\Install.cmd -Models "D:\Models\Qwen4" -ExistingModels` instead.
 Verify runs actual inference. Run starts the local server at
 http://127.0.0.1:8090. Stop it with Ctrl+C.
 
@@ -59,8 +58,7 @@ curl.exe -fsS http://127.0.0.1:8090/v1/chat/completions -H "Content-Type: applic
 
 The gateway also implements parts of the Anthropic Messages and OpenAI
 Responses APIs. It accepts function tools, but the agent executes them.
-It is not an MCP server. An MCP-enabled agent can use it as its model
-provider while keeping MCP tools in the agent's own host.
+For MCP clients, the ZIP also includes `qwen-mcp.exe`, a separate stdio server providing health, model discovery and text inference. Start the local gateway first; configure the MCP client to launch the executable with no arguments. Do not configure the HTTP model URL as an MCP endpoint.
 
 See [agent integration](docs/AGENT-INTEGRATION.md) for example requests,
 tool calls, streaming and limitations. [AGENTS.md](AGENTS.md) is the

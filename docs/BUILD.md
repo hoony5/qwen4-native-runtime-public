@@ -1,6 +1,6 @@
 # Build contract
 
-The verified release was built on Windows x64.
+The historical pinned SM86 release was built on Windows x64. The distinct public bootstrap preview uses Rust 1.94.1 x86_64-pc-windows-msvc and the upstream fallback engine. Install the preview from Releases rather than rebuilding the engine.
 
 - Rust: 1.100.1 x86_64-pc-windows-gnu; use matching LLVM-MinGW and dlltool. Exact Cargo dependencies are locked. From runtime/, run the supplied Build.ps1 with explicit Cargo and DllTool paths.
 - CUDA: CUDA Toolkit 13.0.3, VS 2022 MSVC 19.44, CMake, Ninja. Run scripts/Build-Engine.cmd from an initialized x64 VS tools environment with CUDA_PATH set. Supply a clean complete PolyStrata worktree at the pinned commit and a fresh build directory. The script applies the tracked patch and builds strata-poly for sm86-real. Do not overwrite the production engine.

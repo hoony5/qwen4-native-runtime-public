@@ -46,3 +46,6 @@ network-profile.local.json
 hardware-profile.local.json
 !release/portable/bin/
 !release/portable/bin/BUILD.json
+
+!runtime/src/bin/
+!runtime/src/bin/*.rs

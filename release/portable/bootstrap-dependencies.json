@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "engine_variant": "fallback",
+  "archives": [
+    {
+      "name": "strata-poly-windows-x64-7c16e2d38bef8f3b.zip",
+      "size": 91904813,
+      "sha256": "6d48242b2ca251f280530652bbd434c41aba64530e72db07faa653bbf57d762c",
+      "url": "https://github.com/simplexai-labs/PolyStrata/releases/download/v0.2.20-poly.12/strata-poly-windows-x64-7c16e2d38bef8f3b.zip",
+      "members": [
+        {
+          "path": "bin/strata-poly.exe",
+          "size": 158774784,
+          "sha256": "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7"
+        },
+        {
+          "path": "bin/strata-vision.exe",
+          "size": 5224448,
+          "sha256": "c20f7678acdf3bcf2b0d1c0f5f7def86a22634fe5d307f6f9cf3e00e017ede84"
+        }
+      ]
+    },
+    {
+      "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "size": 426314199,
+      "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13070/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "members": [
+        {
+          "path": "bin/cublas64_13.dll",
+          "size": 55212656,
+          "sha256": "db5a1d5a0ed0ef126e005fc7449d3584353aaeb8739a18d716fe74be1254a3da"
+        },
+        {
+          "path": "bin/cublasLt64_13.dll",
+          "size": 499102832,
+          "sha256": "ca478e1ea932f883ef4fc284f8f33d910079df4e77f9a2ec38d9b4387795f96f"
+        },
+        {
+          "path": "bin/cudart64_13.dll",
+          "size": 551024,
+          "sha256": "16ab35d8150b6105b7e49da264d360db4ece090157ad48d226c1dc7254136008"
+        }
+      ]
+    }
+  ]
+}

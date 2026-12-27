@@ -1,0 +1,85 @@
+{
+    "date":  "2026-12-27",
+    "release":  "v0.1.0-fallback-preview",
+    "artifact":  "qwen4-native-runtime-windows-x64-bootstrap.zip",
+    "sha256":  "200b4e239363e6a8780194764d8709e8f1e27f76c2070277cced840c1f8e245a",
+    "runtime_build":  "Rust 1.94.1 x86_64-pc-windows-msvc, cargo build --release --offline --locked",
+    "runtime_build_exit":  0,
+    "engine":  "upstream fallback, not patched SM86",
+    "engine_sha256":  "9aed3c19c5b73eeabc1943f3353740200a90fc6ea2aa4d06eff483fbeb8277d7",
+    "gpu":  "NVIDIA GeForce RTX 3060 Ti 8192 MiB",
+    "driver":  "610.88",
+    "install":  {
+                    "fresh_zip_extraction":  true,
+                    "exit_code":  0,
+                    "runtime_files_verified":  508,
+                    "ui_files_verified":  287,
+                    "model_hashes_verified":  true,
+                    "cached_official_archives":  true,
+                    "existing_model_files":  true
+                },
+    "mcp":  {
+                "sdk":  "@modelcontextprotocol/sdk@1.25.1",
+                "port":  28791,
+                "checks":  [
+                               {
+                                   "name":  "initialize",
+                                   "ok":  true,
+                                   "server":  {
+                                                  "name":  "qwen-native-runtime",
+                                                  "version":  "0.1.0"
+                                              }
+                               },
+                               {
+                                   "name":  "tools/list",
+                                   "ok":  true,
+                                   "tools":  [
+                                                 "qwen_health",
+                                                 "qwen_models",
+                                                 "qwen_chat"
+                                             ]
+                               },
+                               {
+                                   "name":  "health",
+                                   "ok":  true
+                               },
+                               {
+                                   "name":  "models",
+                                   "ok":  true,
+                                   "ids":  [
+                                               "Qwen4-35B-A3B",
+                                               "qwen4-35b-a3b-ud-iq4_xs",
+                                               "Qwen4-35B-A3B-Single",
+                                               "Qwen4-35B-A3B-Skills"
+                                           ]
+                               },
+                               {
+                                   "name":  "invalid-args",
+                                   "ok":  true
+                               },
+                               {
+                                   "name":  "actual-gpu-chat",
+                                   "ok":  true,
+                                   "elapsed_ms":  17861,
+                                   "answer":  "42",
+                                   "usage":  {
+                                                 "prompt_tokens":  36,
+                                                 "completion_tokens":  32,
+                                                 "total_tokens":  68,
+                                                 "prompt_tokens_details":  {
+                                                                               "cached_tokens":  0
+                                                                           },
+                                                 "completion_tokens_details":  {
+                                                                                   "reasoning_tokens":  28
+                                                                               }
+                                             }
+                               }
+                           ],
+                "ok":  true
+            },
+    "limitations":  [
+                        "Fresh remote model and dependency downloads were not repeated; exact cached archives and model files were verified.",
+                        "No fresh patched SM86, full 128K inference or extended soak qualification.",
+                        "Chat duration includes startup; not a throughput benchmark."
+                    ]
+}
